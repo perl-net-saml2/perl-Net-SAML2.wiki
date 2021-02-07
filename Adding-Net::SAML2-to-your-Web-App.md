@@ -178,7 +178,18 @@ At this point the web application needs to redirect the user's browser to the UR
 Using a browser add-on like **SAML Message Decoder** you should be able to view the fields in the SAML2 request that the browser sent.
 
 ```
-<saml2p:AuthnRequest Destination="http://sso.dev.venda.com/opensso" IssueInstant="2021-02-06T20:07:01Z" ID="NETSAML2_8b051f5fadfc747def3a8972df2c4984" Version="2.0" xmlns:saml2p="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml2="urn:oasis:names:tc:SAML:2.0:assertion"><saml2:Issuer>http://localhost:3000</saml2:Issuer><saml2p:NameIDPolicy Format="urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"></saml2p:NameIDPolicy></saml2p:AuthnRequest>
+<saml2p:AuthnRequest 
+    Destination="http://sso.dev.venda.com/opensso"
+    IssueInstant="2021-02-06T20:07:01Z"
+    ID="NETSAML2_8b051f5fadfc747def3a8972df2c4984"
+    Version="2.0"
+    xmlns:saml2p="urn:oasis:names:tc:SAML:2.0:protocol"
+    xmlns:saml2="urn:oasis:names:tc:SAML:2.0:assertion">
+        <saml2:Issuer>http://localhost:3000</saml2:Issuer>
+        <saml2p:NameIDPolicy
+            Format="urn:oasis:names:tc:SAML:2.0:nameid-format:persistent">
+        </saml2p:NameIDPolicy>
+</saml2p:AuthnRequest>
 ```
 
 At this stage it is important for you to have the Service Provider SAML2 settings at the Identity Provider set correctly to match the values sent in the **AuthnRequest**
@@ -191,6 +202,14 @@ You should get the Identity Provider's login page at this point.  If you do not,
 ## Step 2: Processing the SAMLResponse
 
 After the successful login at the Identity provider it will perform a HTTP POST request via the user's browser to the Service Providers's ACS URL.  This can be a separate URL handled by the Web Application or the same login URL that the user accessed to initiate the login.  A callback looks for the **SAMLResponse** in the POST and processed that response.
+
+### Your application specific items
+There are a few things to think about for handling the response and mapping it to a user in your application:
+
+1. Not accidentally passing through values from a previous login.  If your application sets session values during the processing the response specifically clear those values before you start processing.
+2. SAMLResponse shown in the URL - Do you really want the user to see this?  If not delete it from the response after you have it in a variable to use.
+3. Mapping your application user to the nameid returned.  You may need to provide a mapper to do things like remove @cpanorg from timlegge@cpan.org for example if your application expects timlegge to be the username.
+4. Following your application's logic to generate the session token that indicates that the user is logged in.
 
 ### Extract the SAMLResponse from the HTTP Response
 
