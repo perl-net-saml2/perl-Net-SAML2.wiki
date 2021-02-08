@@ -2,7 +2,7 @@
 
 ## Where to integrate
 
-Net::SAML2 gets inserted into your login process (obviously).  If you already have support for multiple login types (local, ldap, oauth, etc) identify were each of those are triggered and insert yours.
+Net::SAML2 gets inserted into your login process (obviously).  If you already have support for multiple login types (local, ldap, oauth, etc) identify where each of those are triggered and insert yours.
 
 As an example, Foswiki.org has support for multiple LoginManagers.  It has a configuration for:  $Foswiki::cfg{LoginManager} if you set it to 'Foswiki::LoginManager::SamlLogin' it will look in Foswiki/LoginManager for SamlLogin.pm and use that module as the login manager.
 
@@ -32,7 +32,7 @@ or
 
 The IdP object contains the Identity Providers settings that were parse from the metadata and are then used for the rest of the calls.
 
-### Create the authentication request 
+### Create the authentication request
 
 There are two methods to create the Authentication Request.
 
@@ -52,13 +52,13 @@ However, it is better to use new() here because it makes tracking the AuthnReque
         my saml_request_id = $authnreq->id
 ```
 
-The **issuer** is the identifier that the web application uses to identify itself to the SAML Identity Provider.  You will need to specify that identifier in the setup of your chosen Identity provider (GSuite, Azure, OneLogin, KeyCloak, etc)
+The **issuer** is the identifier that the web application uses to identify itself to the SAML2 Identity Provider.  You will need to specify that identifier in the setup of your chosen Identity provider (GSuite, Azure, OneLogin, KeyCloak, etc)
 
 The **provider_name** is not really used by most IdPs that I have looked at.
 
 The **destination** is set to the IdP's Single Sign-On Url that was parsed from the metadata.
 
-The Net::SAML2::Protocol::AuthnRequest contains: 
+The Net::SAML2::Protocol::AuthnRequest contains:
 
 ```
 $VAR1 = bless( {
@@ -75,7 +75,18 @@ $VAR1 = bless( {
 and produces the following XML:
 
 ```
-$VAR1 = '<saml2p:AuthnRequest Destination="http://sso.dev.venda.com/opensso" IssueInstant="2021-02-06T20:07:01Z" ID="NETSAML2_8b051f5fadfc747def3a8972df2c4984" Version="2.0" xmlns:saml2p="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml2="urn:oasis:names:tc:SAML:2.0:assertion"><saml2:Issuer>http://localhost:3000</saml2:Issuer><saml2p:NameIDPolicy Format="urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"></saml2p:NameIDPolicy></saml2p:AuthnRequest>
+<saml2p:AuthnRequest
+    Destination="http://sso.dev.venda.com/opensso"
+    IssueInstant="2021-02-06T20:07:01Z"
+    ID="NETSAML2_8b051f5fadfc747def3a8972df2c4984"
+    Version="2.0"
+    xmlns:saml2p="urn:oasis:names:tc:SAML:2.0:protocol"
+    xmlns:saml2="urn:oasis:names:tc:SAML:2.0:assertion">
+        <saml2:Issuer>http://localhost:3000</saml2:Issuer>
+        <saml2p:NameIDPolicy
+            Format="urn:oasis:names:tc:SAML:2.0:nameid-format:persistent">
+        </saml2p:NameIDPolicy>
+</saml2p:AuthnRequest>
 ```
 
 The following fields are from the creation of the Net::SAML2::Protocol::AuthnRequest:
@@ -89,7 +100,7 @@ The other important generated fields are:
 2. issue_instant
 
 #### id
-The **id** is a xml-id type and is generated automatically.  The AuthnRequest ID sent to the Identity Provider is echoed back to the Service Provider in the SAMLResponse's InResponseTo field.  
+The **id** is a xml-id type and is generated automatically.  The AuthnRequest ID sent to the Identity Provider is echoed back to the Service Provider in the SAMLResponse's InResponseTo field.
 
 For the greatest security it is critical for the Service Provider (your web application) to track the submitted ID and verify that the response's InResponseTo is identical to ensure the response is associated to the request.
 
@@ -178,7 +189,7 @@ At this point the web application needs to redirect the user's browser to the UR
 Using a browser add-on like **SAML Message Decoder** you should be able to view the fields in the SAML2 request that the browser sent.
 
 ```
-<saml2p:AuthnRequest 
+<saml2p:AuthnRequest
     Destination="http://sso.dev.venda.com/opensso"
     IssueInstant="2021-02-06T20:07:01Z"
     ID="NETSAML2_8b051f5fadfc747def3a8972df2c4984"
@@ -208,7 +219,7 @@ There are a few things to think about for handling the response and mapping it t
 
 1. Not accidentally passing through values from a previous login.  If your application sets session values during the processing the response specifically clear those values before you start processing.
 2. SAMLResponse shown in the URL - Do you really want the user to see this?  If not delete it from the response after you have it in a variable to use.
-3. Mapping your application user to the nameid returned.  You may need to provide a mapper to do things like remove @cpanorg from timlegge@cpan.org for example if your application expects timlegge to be the username.
+3. Mapping your application user to the nameid returned.  You may need to provide a mapper to do things like remove @cpan.org from timlegge@cpan.org for example if your application expects timlegge to be the username.
 4. Following your application's logic to generate the session token that indicates that the user is logged in.
 
 ### Extract the SAMLResponse from the HTTP Response
@@ -273,7 +284,7 @@ The SAMLResponse is base64 encoded XML.  The Net::SAML2::Protocol::Assertion->ne
 
 A SAML2 Assertion is a point in time verification that the user logging into your web application was able to authenticate properly according to the rules of the Identity Provider.  As a point of interest adding two factor authentication to you web application is easy - if the Identity Provider supports it simply turn it on and the user must provide a second factor before the authentication is complete and before you receive the assertion.
 
-As it is a point in time assertion, you need to verify the validity of the NotBefore and NotAfter values and the Issuer that the Identity Provider is providing the Assertion for the $saml_request_id.  
+As it is a point in time assertion, you need to verify the validity of the NotBefore and NotAfter values and the Issuer that the Identity Provider is providing the Assertion for the $saml_request_id.
 
 For the $saml_request_id you need to retrieve it from wherever it was stored during the creation of the Net::SAML2::Protocol::AuthnRequest.  Foswiki.org SamlLoginContrib for instance had stored it in the user session.
 
