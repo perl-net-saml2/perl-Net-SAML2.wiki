@@ -341,3 +341,95 @@ The assertion attributes are very specific to the combination of the Identity Pr
 As a developer you need to review what is returned in the SAML2 Assertion from the Identity Provider and tweak the configuration of the SAML2 setup to obtain the values you would like to have processed by your web application.
 
 Regardless, the attributes of the assertion will contain those values,  It is up to your application to use or ignore them as you see fit.
+
+## Step 3: Generating the Service Provider (SP) Metadata (Optional)
+
+Some Identity Providers allow you to import a XML file that has the Service Provider settings.  This allows you to ensure that the settings defined in your application are the same as those configured as the Service Provider settings in Identity Provider.
+
+### Create the Service Provider (SP)
+
+Typically an application will provide a method to request a copy of the SP metadata based on the configuration used in the application.  This can be on the configuration page or an actual URI like:
+
+    login/saml?metadata=1
+
+As it is an optional function and all web applications are different you need to find a place to integrate it into your application if you choose to implement.
+
+```
+    my $sp = Net::SAML2::SP->new(
+        id                     => $provider_name,
+        url                    => $issuer,
+        cert                   => $sp_signing_cert,
+        key                    => $sp_signing_key,
+        cacert                 => $cacert,
+        org_contact            => 'timlegge@cpan.org',
+        org_name               => 'Net::SAML2',
+        org_url                => 'https://metacpan.org/pod/Net::SAML2',
+        org_display_name       => 'Net::SAML2',
+        authnreq_signed        => '0', # Optional
+        want_assertions_signed => '0', # Optional
+
+    );
+    my $xml = $sp->metatdata();
+    return $xml;
+```
+
+this results in the following XML
+
+```
+<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata"
+                     xmlns:ds="http://www.w3.org/2000/09/xmldsig#"
+                     entityID="http://localhost:3000">
+  <md:SPSSODescriptor WantAssertionsSigned="0"
+                      protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol"
+                      AuthnRequestsSigned="0"
+                      errorURL="http://localhost:3000/saml/error">
+    <md:KeyDescriptor use="signing">
+      <ds:KeyInfo>
+        <ds:X509Data>
+          <ds:X509Certificate>
+          MIIDFTCCAf2gAwIBAgIBATANBgkqhkiG9w0BAQUFADA3MQswCQYDVQQGEwJVUzEO
+          MAwGA1UECgwFbG9jYWwxCzAJBgNVBAsMAmN0MQswCQYDVQQDDAJDQTAeFw0xMDEw
+          MDYxMjM4MTRaFw0xMTEwMDYxMjM4MTRaMFcxCzAJBgNVBAYTAlVTMQ4wDAYDVQQK
+          DAVsb2NhbDELMAkGA1UECwwCY3QxDTALBgNVBAMMBHNhbWwxHDAaBgkqhkiG9w0B
+          CQEWDXNhbWxAY3QubG9jYWwwgZ8wDQYJKoZIhvcNAQEBBQADgY0AMIGJAoGBAMhu
+          pJZpvu1m6ys+IrWrm3pK+onwRAYCyrgQ0RyK2cHbVLFbjBqTjKnt+PiVbnZPZUTs
+          tkV9oijZGQvaMy9ingJursICUQzmOfYRDm4s9gFJJOHUGYnItRhp4uj3EoWWyX8I
+          6Mr+g3/vNgNFvD5S9L7Hk1mSw8SnPlblZAWlFUwXAgMBAAGjgY8wgYwwDAYDVR0T
+          AQH/BAIwADAxBglghkgBhvhCAQ0EJBYiUnVieS9PcGVuU1NMIEdlbmVyYXRlZCBD
+          ZXJ0aWZpY2F0ZTAdBgNVHQ4EFgQUGy/iPd7PVObrF+lK4+ZShcbStLYwCwYDVR0P
+          BAQDAgXgMB0GA1UdJQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDBDANBgkqhkiG9w0B
+          AQUFAAOCAQEAYoYq3Rc6jC7f8DnKxDHntHxH91F5mfp8Y3j7ALcRG/mrzkMhvxU2
+          O2qmh4aHzZBoY1EU9VjrVgyPJPAjFQVC+OjIE46Gavh5wobzYmVGeFLOa9NhPv50
+          h3EOw1eCda3VwcvStWw1OhT8cpEGqgJJVAcjwcm4VBtWjodxRn3E4zBr/xxzR1HU
+          ISvnu1/xomsSS+aenG5toWmhoJIKFbfhQkpnBlgGD5+12Cxn2jHpgv15262ZZIJS
+          WPp/0bQqdAAUzkJZPpUGUN1sTXPJexYT6na7XvLd6mvO1g+WDk6aZnW/zcT3T9tL
+          Iavyic/p4gZtXckweq+VTn9CdZp6ZTQtVw==
+          
+          </ds:X509Certificate>
+        </ds:X509Data>
+      </ds:KeyInfo>
+    </md:KeyDescriptor>
+    <md:SingleLogoutService Binding="urn:oasis:names:tc:SAML:2.0:bindings:SOAP"
+                            Location="http://localhost:3000/saml/slo-soap" />
+    <md:SingleLogoutService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect"
+                            Location="http://localhost:3000/saml/sls-redirect-response" />
+    <md:AssertionConsumerService isDefault="true"
+                                 Location="http://localhost:3000/saml/consumer-post"
+                                 index="1"
+                                 Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" />
+    <md:AssertionConsumerService index="2"
+                                 Location="http://localhost:3000/saml/consumer-artifact"
+                                 isDefault="false"
+                                 Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Artifact" />
+  </md:SPSSODescriptor>
+  <md:Organization>
+    <md:OrganizationName xml:lang="en">Net::SAML2</md:OrganizationName>
+    <md:OrganizationDisplayName xml:lang="en">Net::SAML2</md:OrganizationDisplayName>
+    <md:OrganizationURL xml:lang="en">https://metacpan.org/pod/Net::SAML2</md:OrganizationURL>
+  </md:Organization>
+  <md:ContactPerson contactType="other">
+    <md:Company>Net::SAML2</md:Company>
+    <md:EmailAddress>timlegge@cpan.org</md:EmailAddress>
+  </md:ContactPerson>
+
+```
