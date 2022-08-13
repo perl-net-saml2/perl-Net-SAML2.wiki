@@ -15,19 +15,17 @@ In the case of Forwiki.org mentioned above it has a login function that is calle
 The metadata is provided by the Identity Provider (IdP).  Net::SAML2:IdP->new_from_url or Net::SAML2IdP->new_from_xml will take the metadata in the from specified and parse the metadata returning a Net::SAML2::IdP object
 
 ```
-		my $idp = Net::SAML2::IdP->new_from_url(
-			url => $metadata,	# URL where the xml is located
-			cacert => $cacert	# Filename of the Identity Providers CACert
-		);
-```
+my $idp = Net::SAML2::IdP->new_from_url(
+	url => $metadata,  # URL where the xml is located
+	cacert => $cacert, # Filename of the Identity Providers CACert
+);
 
-or
+# or
 
-```
-        my $idp = Net::SAML2::IdP->new_from_xml(
-            xml => $metadata_string,	# xml as a string
-            cacert => $cacert,  		# Filename of the Identity Providers CACert
-        );
+my $idp = Net::SAML2::IdP->new_from_xml(
+        xml => $metadata_string, # xml as a string
+        cacert => $cacert,  	 # Filename of the Identity Providers CACert
+);
 ```
 
 The IdP object contains the Identity Providers settings that were parse from the metadata and are then used for the rest of the calls.
