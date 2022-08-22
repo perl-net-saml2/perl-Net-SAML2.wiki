@@ -16,19 +16,70 @@ The metadata is provided by the Identity Provider (IdP).  Net::SAML2:IdP->new_fr
 
 ```
 my $idp = Net::SAML2::IdP->new_from_url(
-	url => $metadata,  # URL where the xml is located
-	cacert => $cacert, # Filename of the Identity Providers CACert
+    url => $metadata,   # URL where the xml is located
+    cacert => $cacert,  # Filename of the Identity Providers CACert
+    ssl_opts =>         # Optional options supported by LWP::Protocol::https
+    {
+        SSL_ca_file     => '/your/directory/cacert.pem',
+        SSL_ca_path     => '/etc/ssl/certs',
+        verify_hostname => 1,
+    }
 );
 
 # or
 
 my $idp = Net::SAML2::IdP->new_from_xml(
-        xml => $metadata_string, # xml as a string
-        cacert => $cacert,  	 # Filename of the Identity Providers CACert
+    xml => $metadata_string,    # xml as a string
+    cacert => $cacert,          # Filename of the Identity Providers CACert
 );
 ```
 
 The IdP object contains the Identity Providers settings that were parse from the metadata and are then used for the rest of the calls.
+
+The Net::SAML2::IdP generated results in:
+
+```
+$VAR1 = bless( {
+                 'slo_urls' => {},
+                 'sso_urls' => {
+                                 'urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST' => 'https://accounts.google.com/o/saml2/idp?idpid=C01nccos6',
+                                 'urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect' => 'https://accounts.google.com/o/saml2/idp?idpid=C01nccos6'
+                               },
+                 'default_format' => 'emailAddress',
+                 'cacert' => 't/cacert-google.pem',
+                 'certs' => [
+                              {
+                                'signing' => '-----BEGIN CERTIFICATE-----
+MIIDdDCCAlygAwIBAgIGAWj+rlteMA0GCSqGSIb3DQEBCwUAMHsxFDASBgNVBAoT
+C0dvb2dsZSBJbmMuMRYwFAYDVQQHEw1Nb3VudGFpbiBWaWV3MQ8wDQYDVQQDEwZH
+b29nbGUxGDAWBgNVBAsTD0dvb2dsZSBGb3IgV29yazELMAkGA1UEBhMCVVMxEzAR
+BgNVBAgTCkNhbGlmb3JuaWEwHhcNMTkwMjE4MDMzNzQ1WhcNMjQwMjE3MDMzNzQ1
+WjB7MRQwEgYDVQQKEwtHb29nbGUgSW5jLjEWMBQGA1UEBxMNTW91bnRhaW4gVmll
+dzEPMA0GA1UEAxMGR29vZ2xlMRgwFgYDVQQLEw9Hb29nbGUgRm9yIFdvcmsxCzAJ
+BgNVBAYTAlVTMRMwEQYDVQQIEwpDYWxpZm9ybmlhMIIBIjANBgkqhkiG9w0BAQEF
+AAOCAQ8AMIIBCgKCAQEAubE4/cl70Lc2f7VV+ZJyzYIzuAMj6ejlbtRnym2kgyYj
+aaO0MVU/r38oRC7UqdQIXwA0/S1Eu0k6EYcCUiyTGWz3HKv/OSOSnSDpN4wEWaZb
+mJYvu8SjWZQCVdcM4fx1kzrtE+LEBTOKgj0k2G1qUMNI7xaqiJONO9aIeCic5zbA
+CNpc+IOZoRS4RaY5Ie7W1ZIXAJ0xWL3snVdqklaJzzU2Myt5QX6W1Sd411Hzo+Ih
+i5ksq18ML1tgMTFIqLkY2Luf5JJdZFRcCgvHrFF2CQywE0ftZtSSg5wD+hp3PJpL
+5bxxF1vSdyKQbUia1Buc8+Cy6NTIbmLLIrcyULyHSwIDAQABMA0GCSqGSIb3DQEB
+CwUAA4IBAQAXKjWrRzhgUW1+pK3V51MGl2b/yf33Ac4fm7GQql0Ag0Neye1EmdLj
+D2N9gVeFawMcfRT4GABBHtS5bu01M8QHHAGjbBKfqOaPJc39v0Y/RCSd/FzXg99h
+NT5UggAWVR+vC6a1IrVSUa5eKe82yBAubbdftvGtKHG90HIAsb1iyMKK2rGnTupg
+JfJIUTWhWnWuemIVwduErFCxng//jYXViyEloz730faMIp6eNSD2+2cCssVGFb6F
+xhCvVuNh6tgXv4vErVSWerFk/GcIh5n/biaDy/gEtAqgK154AfOifpDP3l3ZV/ce
+lj1wSwcLF90e84XaVIkzb3veTcWhqaaq
+-----END CERTIFICATE-----
+'
+                              }
+                            ],
+                 'formats' => {
+                                'emailAddress' => 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress'
+                              },
+                 'art_urls' => {},
+                 'entityid' => 'https://accounts.google.com/o/saml2?idpid=C01nccos6'
+               }, 'Net::SAML2::IdP' );
+```
 
 ### Create the authentication request
 
@@ -40,14 +91,14 @@ There are two methods to create the Authentication Request.
 However, it is better to use new() here because it makes tracking the AuthnRequest ID easier for later verification.
 
 ```
-        my $authnreq = Net::SAML2::Protocol::AuthnRequest->new(
-            issuer        => $issuer,
-            destination   => $idp->sso_url('urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect'),
-            provider_name => $provider_name,
-        );
+my $authnreq = Net::SAML2::Protocol::AuthnRequest->new(
+    issuer        => $issuer,
+    destination   => $idp->sso_url('urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect'),
+    provider_name => $provider_name,
+);
 
-        # Store the request's id for later verification
-        my saml_request_id = $authnreq->id
+# Store the request's id for later verification
+my saml_request_id = $authnreq->id
 ```
 
 The **issuer** is the identifier that the web application uses to identify itself to the SAML2 Identity Provider.  You will need to specify that identifier in the setup of your chosen Identity provider (GSuite, Azure, OneLogin, KeyCloak, etc)
@@ -60,14 +111,14 @@ The Net::SAML2::Protocol::AuthnRequest contains:
 
 ```
 $VAR1 = bless( {
-                 'issue_instant' => '2021-02-06T20:04:33Z',
-                 'RequestedAuthnContext_Comparison' => 'exact',
-                 'issuer' => bless( do{\(my $o = 'http://localhost:3000')}, 'URI::http' ),
-                 'id' => 'NETSAML2_2b0619fe11c985257aafeceec7de69b2',
-                 'destination' => bless( do{\(my $o = 'http://sso.dev.venda.com/opensso')}, 'URI::http' ),
-                 'AuthnContextClassRef' => [],
-                 'nameidpolicy_format' => 'urn:oasis:names:tc:SAML:2.0:nameid-format:persistent',
-                 'AuthnContextDeclRef' => []
+                'issue_instant' => '2021-02-06T20:04:33Z',
+                'RequestedAuthnContext_Comparison' => 'exact',
+                'issuer' => bless( do{\(my $o = 'http://localhost:3000')}, 'URI::http' ),
+                'id' => 'NETSAML2_2b0619fe11c985257aafeceec7de69b2',
+                'destination' => bless( do{\(my $o = 'http://sso.dev.venda.com/opensso')}, 'URI::http' ),
+                'AuthnContextClassRef' => [],
+                'nameidpolicy_format' => 'urn:oasis:names:tc:SAML:2.0:nameid-format:persistent',
+                'AuthnContextDeclRef' => []
                }, 'Net::SAML2::Protocol::AuthnRequest' );
 ```
 and produces the following XML:
@@ -104,31 +155,39 @@ For the greatest security it is critical for the Service Provider (your web appl
 
 #### issue_instant
 
-The issue_instant is the date and time of the request and is generated automatically.
+The **issue_instant** is the date and time of the request and is generated automatically.
 
 ### Create the Redirect object
 
 The Net::SAML2::Binding::Redirect is used to create the redirect URL that will be used to redirect the user's browser to the Identity Provider's web site to login.
 
+In addition, it could be used to process a redirect from the IdP to process a LoginRequest or LogoutResponse.
+
 ```
-        my $redirect = Net::SAML2::Binding::Redirect->new(
-            key => $sp_signing_cert,
-            cert => $sp_signing_cert,
-            param => 'SAMLRequest',
-            # The ssl_url destination for redirect
-            url => $idp->sso_url('urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect'),
-        );
+my $redirect = Net::SAML2::Binding::Redirect->new(
+    key => $sp_signing_cert,
+    cert => $idp->cert('signing'),
+    param => 'SAMLRequest',
+    # The ssl_url destination for redirect
+    url => $idp->sso_url('urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect'),
+);
 ```
+
+**Note:** This is an odd one.  The cert parameter here is the IdP's signing certificate.
+
+In a Net::SAML2::Binding::Redirect->Sign() it is not used at all (you are signing the request with the SP's signing key).
+
+In Net::SAML2::Binding::Redirect->Verify() the IdP's signing certificate is used to verify a Redirect from the IdP.
 
 the creation of the Net::SAML2::Binding::Redirect results in:
 
 ```
 $VAR1 = bless( {
-                 'param' => 'SAMLRequest',
-                 'url' => bless( do{\(my $o = 'http://sso.dev.venda.com/opensso/SSORedirect/metaAlias/idp')}, 'URI::http' ),
-                 'cert' => [
-                             {
-                               'signing' => '-----BEGIN CERTIFICATE-----
+    'param' => 'SAMLRequest',
+    'url' => bless( do{\(my $o = 'http://sso.dev.venda.com/opensso/SSORedirect/metaAlias/idp')}, 'URI::http' ),
+    'cert' => [
+        {
+            'signing' => '-----BEGIN CERTIFICATE-----
 MIIDFTCCAf2gAwIBAgIBATANBgkqhkiG9w0BAQUFADA3MQswCQYDVQQGEwJVUzEO
 MAwGA1UECgwFbG9jYWwxCzAJBgNVBAsMAmN0MQswCQYDVQQDDAJDQTAeFw0xMDEw
 MDYxMjM4MTRaFw0xMTEwMDYxMjM4MTRaMFcxCzAJBgNVBAYTAlVTMQ4wDAYDVQQK
@@ -148,23 +207,23 @@ WPp/0bQqdAAUzkJZPpUGUN1sTXPJexYT6na7XvLd6mvO1g+WDk6aZnW/zcT3T9tL
 Iavyic/p4gZtXckweq+VTn9CdZp6ZTQtVw==
 -----END CERTIFICATE-----
 '
-                             }
-                           ],
-                 'key' => 't/sign-nopw-cert.pem'
-               }, 'Net::SAML2::Binding::Redirect' );
+        }
+    ],
+    'key' => 't/sign-nopw-cert.pem'
+}, 'Net::SAML2::Binding::Redirect' );
 ```
 
 #### key
 
-The key is the absolute filename of the Service Provider's private key that should be used to sign the AuthnRequest that is being sent to the Identity Provider.
+The **key** is the absolute filename of the Service Provider's private key that should be used to sign the AuthnRequest that is being sent to the Identity Provider.
 
 #### cert
 
-The cert is the absolute filename of the Service Provider's public key.  It is not actually used for the signing the AuthnRequest.
+The **cert** is the IdP signing cert as included in the Net::SAML2::IdP object.  It is used for the verify of a Redirect from the IdP.
 
 #### url
 
-The url is the the Single Sign On URL that was specified in the Identity Provider's metadata.
+The **url** is the the Single Sign On URL that was specified in the Identity Provider's metadata.
 
 ## Sign the AuthnRequest and generate the URL
 
@@ -246,9 +305,9 @@ The security of SAML2 responses depends on trust in the Identity Provider.  Trus
 ```
 this results in:
 ```
-    $VAR1 = bless( {
-                'cacert' => 't/cacert.pem'
-            }, 'Net::SAML2::Binding::POST' );
+$VAR1 = bless( {
+    'cacert' => 't/cacert.pem'
+}, 'Net::SAML2::Binding::POST' );
 ```
 
 ### Handle the response
@@ -265,7 +324,7 @@ The handle_response() of the Net::SAML2::Binding::POST object processes the resp
 
 handle_response is pretty short but does a couple of important things:
 
-1. Calls Net::SAML2::XML::Sig to verify the signatures in the $saml_response XML
+1. Calls Net::SAML2::XML::Sig (XML::Sig) to verify the signatures in the $saml_response XML
 2. Verifies that the certificate that signed the XML was signed by the $cacert
 
 ### Get the Assertion from the SAMLResponse XML
@@ -273,9 +332,9 @@ handle_response is pretty short but does a couple of important things:
 The SAMLResponse is base64 encoded XML.  The Net::SAML2::Protocol::Assertion->new_from_xml processes the full XML and create the Net::SAML2::Protocol::Assertion containing the assertion.
 
 ```
-       my $assertion = Net::SAML2::Protocol::Assertion->new_from_xml(
-            xml => decode_base64($saml_response)
-        );
+my $assertion = Net::SAML2::Protocol::Assertion->new_from_xml(
+    xml => decode_base64($saml_response)
+);
 ```
 
 ### Validating the Assertion
@@ -287,17 +346,16 @@ As it is a point in time assertion, you need to verify the validity of the NotBe
 For the $saml_request_id you need to retrieve it from wherever it was stored during the creation of the Net::SAML2::Protocol::AuthnRequest.  Foswiki.org SamlLoginContrib for instance had stored it in the user session.
 
 ```
-        my $issuer = $Foswiki::cfg{Saml}{issuer};
-        my $saml_request_id = $this->getAndClearSessionValue('saml_request_id');
+my $issuer = $Foswiki::cfg{Saml}{issuer};
+my $saml_request_id = $this->getAndClearSessionValue('saml_request_id');
 
-        # $assertion->valid() checks the dates and the audience
-        my $valid = $assertion->valid($issuer, $saml_request_id);
-
+# $assertion->valid() checks the dates and the audience
+my $valid = $assertion->valid($issuer, $saml_request_id);
 ```
 
 The call to $assertion->valid validates the following for the assertion:
 
-1. That the $issuer configure in your application is the $audience of the assertion
+1. That the $issuer configured in your application is the $audience of the assertion
 2. That the $saml_request_id is the InResponseTo of the assertion
 3. That the current time is within the NotBefore and NotAfter datetimes of the assertion
 
@@ -316,23 +374,23 @@ An example assertion attributes returned by GSuite could look like:
 
 ```
 $VAR1 = {
-          'title' => [
-                       'Net::SAML2 Maintainer'
-                     ],
-          'fname' => [
-                       'Timothy'
-                     ],
-          'lname' => [
-                       'Legge'
-                     ],
-          'Email' => [
-                       'timlegge@cpan.org'
-                     ],
-          'phone' => [
-                       '4328675309',
-                       '4325551212'
-                     ]
-        };
+    'title' => [
+        'Net::SAML2 Maintainer'
+    ],
+    'fname' => [
+        'Timothy'
+    ],
+    'lname' => [
+        'Legge'
+    ],
+    'Email' => [
+        'timlegge@cpan.org'
+    ],
+    'phone' => [
+        '4328675309',
+        '4325551212'
+    ]
+};
 ```
 The assertion attributes are very specific to the combination of the Identity Provider and the SAML2 configuration.  It can include any user specific values that can be accessed or transformed during the setup.  It can also contain groups.
 
@@ -340,7 +398,155 @@ As a developer you need to review what is returned in the SAML2 Assertion from t
 
 Regardless, the attributes of the assertion will contain those values,  It is up to your application to use or ignore them as you see fit.
 
-## Step 3: Generating the Service Provider (SP) Metadata (Optional)
+## Step 3: Service Provider initiated LogoutRequest (Optional)
+
+The Service Provider (SP) can initiate a LogoutRequest to the Identity Provider (IdP).  This is optional and the IdP can support Single Logout (SLO) which will initiate a process to logout all IdP logins sharing the session.
+
+The process begins with the creation of the LogoutRequest XML with the correct values and then it is sent to the IdP via a Browser Redirect.
+
+The following is from Foswiki's SamlLoginContrib function:
+```
+
+    # Foswiki's SamlLoginContrib stores the Assertions session_index
+    my $sessionindex = $this->getSessionValue('saml_session_index');
+
+    my $idp = Net::SAML2::IdP->new_from_url(
+￼        url     => $this->{Saml}{ metadata},
+￼        cacert  => $this->{Saml}{ cacert },
+￼    );
+￼
+    my $logoutrequest = Net::SAML2::Protocol::LogoutRequest->new(
+￼        issuer        => $this->{Saml}{ issuer },
+￼        nameid_format => 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress',
+￼        destination   => $idp->slo_url('urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect'),
+￼        nameid      => $session->{users}->getLoginName($session->{user}),
+￼        session     => $sessionindex,
+￼    );
+￼
+￼    my $logoutreq = $logoutrequest->as_xml;
+￼
+￼    my $redirect = Net::SAML2::Binding::Redirect->new(
+￼              key => $this->{Saml}{ sp_signing_key },
+￼              cert => $this->{Saml}{ sp_signing_cert },
+￼              destination   => $idp->slo_url('urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect'),
+￼              param => 'SAMLRequest',
+￼              url   => $idp->slo_url('urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect'),
+￼    );
+￼    my $url = $redirect->sign($logoutreq);
+
+     # The $url is then sent to the browser as a redirect to initiate the logout.
+
+```
+The IdP will respond with a LogoutResponse that is sent to the browser via a HTTP-POST or an HTTP-Redirect depending on the SP's configuration at the IdP (the SP metadata would specify the slo_url that is supported).
+
+The SP would process the LogoutResponse and if it was a sucessful response invalidate the user's session at the SP.
+
+The following is from Foswiki's SamlLoginContrib function:
+```
+    # Foswiki's SamlLoginContrib stores the Assertions session_index
+    # my $sessionindex = $this->getAndClearSessionValue('saml_session_index');
+￼
+￼    my $idp = Net::SAML2::IdP->new_from_url(
+￼        url     => $this->{Saml}{metadata},
+￼        cacert  => $this->{Saml}{cacert},
+￼    );
+
+    my $redirect = Net::SAML2::Binding::Redirect->new(
+        url   => $idp->slo_url('urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect'),
+        key => $this->{Saml}{sp_signing_key},
+        cert => $idp->cert('signing'),
+        param => 'SAMLResponse',
+    );
+
+    my ($response, $relaystate) = $redirect->verify($uri);
+￼
+    if ($response) {
+￼        my $logout = Net::SAML2::Protocol::LogoutResponse->new_from_xml(
+￼                        xml => $response
+￼        );
+￼
+￼        if ($logout->status eq 'urn:oasis:names:tc:SAML:2.0:status:Success') {
+￼            deleteSession(...)
+￼        }
+￼    }
+
+```
+
+### Creating the LogoutRequest
+
+## Step 4: IdP initiated LogoutRequest (Optional)
+
+The Identity Provider (IdP) can intiate a LogoutRequest to the Service Provider (SP).  There is no guarantee that this IdP initiated message will even get received by the SP as it requires the IdP to send a HTTP-GET request directly to the SP.  It works outside the typical browser interaction for SAML.  Indeed for many internal applications there is no direct internet access allowed to the SP application.
+
+The process begins when the SP receives an unsolicated HTTP-GET request from the IdP.  The SP must decode that LogoutRequest and process it to logout the user locally.
+
+### Handling the LogoutRequest
+
+The SP needs to create the Net::SAML2::IdP object as is done above (in this case using new_from_xml but could be new_from_url).
+
+```
+    my $idp = Net::SAML2::IdP->new_from_xml(
+            xml    => $metadata,  # URL where the xml is located
+            cacert => $cacert2,   # Filename of the Identity Providers CACert
+    );
+
+```
+Create the Net::SAML2::Binding::Redirect object.
+
+```
+    my $redirect = Net::SAML2::Binding::Redirect->new(
+        key => 't/sign-nopw-cert.pem',
+        cert => $idp->cert('signing'),
+        sig_hash => 'sha256',
+        param => 'SAMLRequest',
+        # The ssl_url destination for redirect
+        url => $idp->sso_url('urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect'),
+    );
+```
+Verify signature on the URL, decode the request and retrieve the XML request and RelayState.
+
+```
+    my ($request, $relaystate) = $redirect->verify($get_request);
+
+```
+Create the LogoutRequest object from the decoded XML request.
+
+```
+    my $logoutrequest = Net::SAML2::Protocol::LogoutRequest->new_from_xml(xml => $request);
+
+```
+
+The data that the SP requires is in the resulting Net::SAML2::Protocol::LogoutRequest object.  The SP should perform a local logout of the nameid specified in the LogoutRequest.  The session *should* be the session that the IdP sent in the Assertion (need to review).  In general however the user associated with the nameid should have their session invalidated and the should be user forced to login again on next access.
+
+```
+    $VAR1 = \bless( {
+        'id' => '_754753ec-5845-4d3f-bc06-84dbebf64c38',
+        'nameid' => 'timlegge@cpan.org',
+        'destination' => 'https://net-saml2.local/logout',
+        'issue_instant' => '2022-01-29T00:32:40Z',
+        'issuer' => bless( do{\(my $o = 'http://keycloak.local/')}, 'URI::http' ),
+        'session' => '_4f6b29af-0e3c-4970-4f40-9609-fe9843ca1dc0'
+    }, 'Net::SAML2::Protocol::LogoutRequest' );
+
+```
+The logout response should be sent to the IdP by the SP after the local user's session has been invalidated.  The LogoutResponse is created by creating the Net::SAML2::Protocol::LogoutResponse object with the correct values.  The response_to is the id from the LogoutRequest.  It is the LogoutRequest to which the LogoutRespones is related.  Below shows the issue and the destination as the opposite of the same values from the LogoutRequest.  The issuer in the request is likely where the LogoutResponse should be sent (the destination).  More properly the issuer should be the $sp->{issuer} and the destination the $idp->{slo_url}->{urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect}.
+
+```
+    my $logoutresponse = Net::SAML2::Protocol::LogoutResponse->new(
+        issuer      => $logoutrequest->{destination},
+        destination => $logoutrequest->{issuer},
+        status      => "urn:oasis:names:tc:SAML:2.0:status:Success",
+        response_to => $logoutrequest->{id},
+    );
+```
+
+Once you have created the LogoutResponse you sign the XML version of the LogoutResponse using the Net::SAML2::Binding::Redirect.  This results in a URL that the SP must use in a GET request to inform the IdP that the session was properly invalidated by the SP.
+
+```
+    my $logoutrequestsigned = $redirect->sign($logoutresponse->as_xml);
+```
+
+## Step 5: Generating the Service Provider (SP) Metadata (Optional)
 
 Some Identity Providers allow you to import a XML file that has the Service Provider settings.  This allows you to ensure that the settings defined in your application are the same as those configured as the Service Provider settings in Identity Provider.
 
@@ -402,7 +608,6 @@ this results in the following XML
           ISvnu1/xomsSS+aenG5toWmhoJIKFbfhQkpnBlgGD5+12Cxn2jHpgv15262ZZIJS
           WPp/0bQqdAAUzkJZPpUGUN1sTXPJexYT6na7XvLd6mvO1g+WDk6aZnW/zcT3T9tL
           Iavyic/p4gZtXckweq+VTn9CdZp6ZTQtVw==
-          
           </ds:X509Certificate>
         </ds:X509Data>
       </ds:KeyInfo>
@@ -429,5 +634,6 @@ this results in the following XML
     <md:Company>Net::SAML2</md:Company>
     <md:EmailAddress>timlegge@cpan.org</md:EmailAddress>
   </md:ContactPerson>
+</md:EntityDescriptor>
 
 ```
