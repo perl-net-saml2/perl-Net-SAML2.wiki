@@ -16,7 +16,7 @@ docker cp simplesaml:/var/www/simplesamlphp/config/authsources.php config/authso
 docker cp simplesaml:/var/www/simplesamlphp/metadata/saml20-sp-remote.php config/saml20-sp-remote.php
 ```
 
-## Convert testapp metadata.xml
+## Convert Saml2Test testapp metadata.xml
 
 1. Connect to https://netsaml2-testapp.local and download the metadata.xml
 2. Connect to https://localhost:9443/simplesaml/admin/metadata-converter.php
@@ -82,7 +82,7 @@ services:
       - ./config/saml20-sp-remote.php:/var/www/simplesamlphp/metadata/saml20-sp-remote.php:z
 ```
 
-## Configure SamlTest testapp
+## Configure Saml2Test testapp
 
 1. cd ~/perl-Net-SAML2/xt/testapp
 2. mkdir -p IdPs/simplesamlphp
@@ -99,7 +99,7 @@ PhoneNumber: "PhoneNumber"
 EmployeeNumber: "EmployeeNumber"
 ```
 
-### Test whether you can login and logout of the testapp using simplesamlphp
+### Test whether you can login and logout of the Saml2Test testapp using simplesamlphp
 1. Access https://netsaml2-testapp.local
 2. Click simplesamlphp
 3. Login to simplesamlphp with username *user1* and *user1pass* or *user1* and *user2pass*
