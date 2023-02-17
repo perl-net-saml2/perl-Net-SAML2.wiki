@@ -11,9 +11,10 @@
 
 ## Copy config files from the running container
 
-`docker cp simplesaml:/var/www/simplesamlphp/config/authsources.php config/authsources.php`
-
-`docker cp simplesaml:/var/www/simplesamlphp/metadata/saml20-sp-remote.php config/saml20-sp-remote.php`
+```
+docker cp simplesaml:/var/www/simplesamlphp/config/authsources.php config/authsources.php
+docker cp simplesaml:/var/www/simplesamlphp/metadata/saml20-sp-remote.php config/saml20-sp-remote.php
+```
 
 ## Convert testapp metadata.xml
 
@@ -36,46 +37,69 @@
 ## Update config/ with the following patch
 
 1. add the following diff to a file named /tmp/authsources.php.diff 
-`--- a/config/authsources.php	2018-02-04 16:55:20.000000000 -0400`
-`+++ b/config/authsources.php	2023-02-14 21:41:12.523344963 -0400`
-`@@ -12,11 +12,21 @@`
-             `'uid' => array('1'),`
-             `'eduPersonAffiliation' => array('group1'),`
-             `'email' => 'user1@example.com',`
-`+            'FirstName' => 'User',`
-`+            'LastName' => 'Name 1',`
-`+            'Address' => '123 First Street',`
-`+            'PhoneNumber' => '506-867-5309',`
-`+            'EmployeeNumber' => '1001',`
-         `),`
-         `'user2:user2pass' => array(`
-             `'uid' => array('2'),`
-             `'eduPersonAffiliation' => array('group2'),`
-             `'email' => 'user2@example.com',`
-`+            'FirstName' => 'User',`
-`+            'LastName' => 'Name 2',`
-`+            'Address' => '456 Second Street',`
-`+            'PhoneNumber' => '709-867-5309',`
-`+            'EmployeeNumber' => '1002',`
-         `),`
-     `),`
-
+```--- a/config/authsources.php	2018-02-04 16:55:20.000000000 -0400
++++ b/config/authsources.php	2023-02-14 21:41:12.523344963 -0400
+@@ -12,11 +12,21 @@
+             'uid' => array('1'),
+             'eduPersonAffiliation' => array('group1'),
+             'email' => 'user1@example.com',
++            'FirstName' => 'User',
++            'LastName' => 'Name 1',
++            'Address' => '123 First Street',
++            'PhoneNumber' => '506-867-5309',
++            'EmployeeNumber' => '1001',
+         ),
+         'user2:user2pass' => array(
+             'uid' => array('2'),
+             'eduPersonAffiliation' => array('group2'),
+             'email' => 'user2@example.com',
++            'FirstName' => 'User',
++            'LastName' => 'Name 2',
++            'Address' => '456 Second Street',
++            'PhoneNumber' => '709-867-5309',
++            'EmployeeNumber' => '1002',
+         `),
+     `),
+```
 2. patch -p1 <  /tmp/authsources.php.diff
  
 ## Start the docker container using the following docker-compose.yml
 
-`version: '3'`
+1. docker-compose -f docker-compose.yml up -d
+```
+version: '3'
 
-`services:`
+services:
 
-  `opensaml:`
-    `image: kristophjunge/test-saml-idp`
-    `restart: always`
-    `ports:`
-      `- "9080:8080"`
-      `- "9443:8443"`
-    `volumes:`
-      `- ./config/authsources.php:/var/www/simplesamlphp/config/authsources.php:z`
-      `- ./config/saml20-sp-remote.php:/var/www/simplesamlphp/metadata/saml20-sp-remote.php:z`
+  opensaml:
+    image: kristophjunge/test-saml-idp
+    restart: always
+    ports:
+      - "9080:8080"
+      - "9443:8443"
+    `volumes:
+      - ./config/authsources.php:/var/www/simplesamlphp/config/authsources.php:z
+      - ./config/saml20-sp-remote.php:/var/www/simplesamlphp/metadata/saml20-sp-remote.php:z
+```
 
+## Configure SamlTest testapp
 
+1. cd ~/perl-Net-SAML2/xt/testapp
+2. mkdir -p IdPs/simplesamlphp
+3. curl --insecure https://localhost:9443/simplesaml/saml2/idp/metadata.php -o IdPs/simplesamlphp/metadata.xml
+4. curl --insecure https://localhost:9443/simplesaml/module.php/saml/idp/certs.php/idp.crt -o IdPs/simplesamlphp/cacert.pem
+5. Create the following file IdPs/simplesamlphp/mappings.yml
+
+```
+EmailAddress: "email"
+FirstName: "FirstName"
+LastName: "LastName"
+Address: "Address"
+PhoneNumber: "PhoneNumber"
+EmployeeNumber: "EmployeeNumber"
+```
+
+### Test whether you can login and logout of the testapp using simplesamlphp
+1. Access https://netsaml2-testapp.local
+2. Click simplesamlphp
+3. Login to simplesamlphp with username *user1* and *user1pass* or *user1* and *user2pass*
