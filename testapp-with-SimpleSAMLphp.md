@@ -5,32 +5,64 @@
 2. cd ~/simplesamlphp-docker
 3. mkdir -p ~/simplesamlphp-docker/config
 
-## Initial Run
-
-`docker run -p 9080:8080 -p 9443:8443 -e SIMPLESAMLPHP_SP_ENTITY_ID=saml-poc -e SIMPLESAMLPHP_SP_ASSERTION_CONSUMER_SERVICE=http://localhost:4300/login/callback -d kristophjunge/test-saml-idp`
-
-## Convert testapp metadata.xml
-
-1. Connect to https://netsaml2-testapp.local and download the metadata.xml
-2. Connect to https://localhost:9443/simplesaml/admin/metadata-converter.php?
-3. Login with username _admin_ and password _secret_.
-4. Either copy the metadata content into the field or select the file and click *parse*
-5. Copy the output to a file until needed
-
 ## Temporarily run the docker container to access required config
 
 `docker run -p 9080:8080 -p 9443:8443 --name simplesaml --rm -d kristophjunge/test-saml-idp`
 
-## Access the running container to get config files
+## Copy config files from the running container
 
-1. docker exec -it simplesaml /bin/bash
-2. cat config/authsources.php
-3. Copy the output to config/authsources.php in your directory created above
-4. cat metadata/saml20-sp-remote.php
-3. Copy the output to config/saml20-sp-remote.php in your directory created above
+`docker cp simplesaml:/var/www/simplesamlphp/config/authsources.php config/authsources.php`
 
-This allows you to get the docker container downloaded and access some of the 
-The easiest method is to use a docker-compose file to run a docker version.  I used the existing https://github.com/kristophjunge/docker-test-saml-idp but my own simple docker-compose.yml:
+`docker cp simplesaml:/var/www/simplesamlphp/metadata/saml20-sp-remote.php config/saml20-sp-remote.php`
+
+## Convert testapp metadata.xml
+
+1. Connect to https://netsaml2-testapp.local and download the metadata.xml
+2. Connect to https://localhost:9443/simplesaml/admin/metadata-converter.php
+3. Login with username _admin_ and password _secret_.
+4. Either copy the metadata content into the field or select the metadata.xml file and click *parse*
+5. Copy the output to a file until needed
+
+## Stop the temporary docker container
+
+`docker stop simplesaml`
+
+## Update config/saml20-sp-remote.php with the converted metadata.xml
+
+1. vim config/saml20-sp-remote.php 
+2. copy the entire converted metadata.xml to the end of the file
+3. add 'sign.logout' => true, after 'saml20.sign.assertion' => true,
+
+## Update config/ with the following patch
+
+1. add the following diff to a file named /tmp/authsources.php.diff 
+`--- a/config/authsources.php	2018-02-04 16:55:20.000000000 -0400`
+`+++ b/config/authsources.php	2023-02-14 21:41:12.523344963 -0400`
+`@@ -12,11 +12,21 @@`
+             `'uid' => array('1'),`
+             `'eduPersonAffiliation' => array('group1'),`
+             `'email' => 'user1@example.com',`
+`+            'FirstName' => 'User',`
+`+            'LastName' => 'Name 1',`
+`+            'Address' => '123 First Street',`
+`+            'PhoneNumber' => '506-867-5309',`
+`+            'EmployeeNumber' => '1001',`
+         `),`
+         `'user2:user2pass' => array(`
+             `'uid' => array('2'),`
+             `'eduPersonAffiliation' => array('group2'),`
+             `'email' => 'user2@example.com',`
+`+            'FirstName' => 'User',`
+`+            'LastName' => 'Name 2',`
+`+            'Address' => '456 Second Street',`
+`+            'PhoneNumber' => '709-867-5309',`
+`+            'EmployeeNumber' => '1002',`
+         `),`
+     `),`
+
+2. patch -p1 <  /tmp/authsources.php.diff
+ 
+## Start the docker container using the following docker-compose.yml
 
 `version: '3'`
 
