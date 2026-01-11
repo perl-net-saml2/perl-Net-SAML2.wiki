@@ -16,6 +16,7 @@ Starting with a clean install is not necessary but just validates that this work
 
 ## Install a Perl version from Perlbrew
 1. perlbrew --thread --multi install perl-5.42.0
+1. <Ctrl>+<z>
 1. bg
 1. tail -f ~/perl5/perlbrew/build.perl-5.42.0.log
 
